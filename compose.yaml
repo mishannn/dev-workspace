@@ -1,0 +1,67 @@
+services:
+  sandbox:
+    build: .
+    restart: unless-stopped
+    init: true
+
+    cap_drop:
+      - ALL
+
+    networks:
+      - default
+      - ipv6egress
+
+    security_opt:
+      - no-new-privileges:true
+
+    privileged: false
+
+    environment:
+      OPENCHAMBER_UI_PASSWORD: ${OPENCHAMBER_UI_PASSWORD:-}
+
+    command:
+      - openchamber
+      - --host
+      - 0.0.0.0
+      - --port
+      - ${OPENCHAMBER_PORT:-65432}
+      - --foreground
+
+    ports:
+      - "127.0.0.1:${OPENCHAMBER_PORT:-65432}:${OPENCHAMBER_PORT:-65432}"
+      - "127.0.0.1:30000-30099:30000-30099"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - agent-home:/home/dev
+      - ./init:/home/dev/init:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS "http://127.0.0.1:${OPENCHAMBER_PORT:-65432}/" >/dev/null || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+  provider:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PRIVATE_AIGW_BASE_URL: ${PRIVATE_AIGW_BASE_URL}
+      PRIVATE_AIGW_KEY: ${PRIVATE_AIGW_KEY}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+volumes:
+  agent-home:
+
+networks:
+  ipv6egress:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd00:1:2::/64

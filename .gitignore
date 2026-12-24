@@ -1,0 +1,7 @@
+/certs/*
+/data/
+/init/*
+.env
+compose.override.yaml
+
+!.gitkeep

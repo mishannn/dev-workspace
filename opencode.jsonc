@@ -1,0 +1,21 @@
+{
+  "plugins": [
+    "opencode-models-discovery@2.6.1"
+  ],
+  "providers": {
+    "private-aigw": {
+      "name": "Private AI Gateway",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "apiKey": "placeholder",
+        "baseURL": "http://provider/v1",
+        "modelsDiscovery": {
+          "enabled": true,
+          "modelInfoFormat": "litellm",
+          "modelInfoEndpoint": "http://provider/v1/model/info"
+        }
+      }
+    }
+  },
+  "websearch": false
+}

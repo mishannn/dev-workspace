@@ -1,0 +1,6 @@
+:80 {
+	reverse_proxy {$PRIVATE_AIGW_BASE_URL} {
+		header_up Authorization "Bearer {$PRIVATE_AIGW_KEY}"
+		flush_interval -1
+	}
+}
