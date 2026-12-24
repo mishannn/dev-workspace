@@ -2,6 +2,9 @@
 
 **A personal Docker-based dev workspace for agentic work.** One sandboxed container with the agent stack, a full developer toolbox and a browser — persisted in a volume, isolated from the host, and reachable through a web UI.
 
+[![Security](https://github.com/mishannn/dev-workspace/actions/workflows/security.yml/badge.svg)](https://github.com/mishannn/dev-workspace/actions/workflows/security.yml)
+[![Build image](https://github.com/mishannn/dev-workspace/actions/workflows/build.yml/badge.svg)](https://github.com/mishannn/dev-workspace/actions/workflows/build.yml)
+
 ## What's inside
 
 - **Agents out of the box** — [OpenCode](https://opencode.ai) and [OpenChamber](https://github.com/openchamber/openchamber) (web UI) are preinstalled and managed together. Open the UI in a browser and start working.
@@ -61,6 +64,32 @@ The first build takes a while: it installs the system packages, language runtime
 | `OPENCHAMBER_UI_PASSWORD` | yes | Password for the OpenChamber web UI. Required because the server listens on `0.0.0.0` inside the container. |
 | `OPENCHAMBER_PORT` | no | Host port for the UI (default `65432`). |
 
+## Container image and CI
+
+The image is also published to GitHub Container Registry as a multi-arch manifest (`linux/amd64`, `linux/arm64`):
+
+```bash
+docker pull ghcr.io/mishannn/dev-workspace:latest
+```
+
+| Event | Image tags | Pushed |
+| --- | --- | --- |
+| Push to `main` | `latest`, `main`, `sha-<commit>` | yes |
+| Tag `v*.*.*` | `X.Y.Z`, `X.Y`, `latest` | yes |
+| Weekly schedule | same as `main` (refreshes base packages) | yes |
+| Pull request | — | no, build-only check |
+
+Each architecture is built natively on its own runner, then combined into a single manifest with SBOM and provenance attestations. GHCR packages are private by default — make the package public in the repository's package settings if you want anonymous pulls.
+
+Security checks run on pushes to `main`, pull requests, and weekly:
+
+- **Hadolint** — Dockerfile linting. Rules that are ignored on purpose (unpinned base packages, etc.) are documented in `.hadolint.yaml`.
+- **Trivy** — misconfiguration scan of the Dockerfile and any IaC files added later; fails on medium severity and above.
+- **KICS** — security scan of `Dockerfile` and `compose.yaml`; fails on high and critical findings.
+- **`docker compose config`** — validates `compose.yaml`.
+
+Dependabot checks for GitHub Actions and base image updates weekly.
+
 ## Customizing the workspace
 
 - **Extra CA certificates** — drop `.crt` files into `certs/`. They are added to the system trust store and picked up by every runtime (Python, Node, curl, uv, Go).
@@ -82,6 +111,12 @@ The first build takes a while: it installs the system packages, language runtime
 
 ```text
 .
+├── .github/
+│   ├── workflows/
+│   │   ├── build.yml         # multi-arch build and push to GHCR
+│   │   └── security.yml      # Hadolint, Trivy, KICS, compose validation
+│   └── dependabot.yml        # weekly GitHub Actions and base image updates
+├── .hadolint.yaml            # Hadolint rules and documented ignores
 ├── Dockerfile                # image: runtimes, CLI tools, agents, Chromium, CA certs
 ├── compose.yaml              # sandbox + provider services, volumes, networks, ports
 ├── Caddyfile                 # provider reverse proxy

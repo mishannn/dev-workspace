@@ -1,0 +1,94 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '27 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hadolint:
+    name: Dockerfile lint (Hadolint)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Hadolint
+        run: |
+          curl -fsSL -o /tmp/hadolint \
+            https://github.com/hadolint/hadolint/releases/download/v2.17.0/hadolint-linux-x86_64
+          echo "f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3  /tmp/hadolint" | sha256sum -c -
+          chmod +x /tmp/hadolint
+
+      - name: Lint Dockerfile
+        run: /tmp/hadolint Dockerfile
+
+  compose:
+    name: Compose validation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate compose.yaml
+        env:
+          PRIVATE_AIGW_BASE_URL: http://gateway.invalid
+          PRIVATE_AIGW_KEY: ci-placeholder
+          OPENCHAMBER_UI_PASSWORD: ci-placeholder
+        run: docker compose -f compose.yaml config --quiet
+
+  trivy:
+    name: Misconfiguration scan (Trivy)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan Dockerfile and other IaC files
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.77.0
+          scan-type: config
+          scan-ref: .
+          severity: MEDIUM,HIGH,CRITICAL
+          exit-code: 1
+          hide-progress: true
+
+  kics:
+    name: Dockerfile & Compose scan (KICS)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Scan Dockerfile and compose.yaml
+        uses: Checkmarx/kics-github-action@5452991e26981bafd49ea1b871c116e49b27fdb7 # v2.2.3
+        with:
+          path: Dockerfile,compose.yaml
+          platform_type: Dockerfile,DockerCompose
+          # Package pinning rules are excluded on purpose: base packages are kept
+          # unpinned so weekly rebuilds pick up distro security updates (same
+          # rationale as DL3008 in .hadolint.yaml).
+          exclude_queries: 965a08d7-ef86-4f14-8792-4a3b2098937e,02d9c71f-3ee8-4986-9c27-1a20d0d19bfc
+          exclude_severities: info
+          fail_on: high,critical
+          output_path: kics-results
+          enable_jobs_summary: true

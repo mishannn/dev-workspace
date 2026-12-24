@@ -1,0 +1,12 @@
+# Hadolint configuration (https://github.com/hadolint/hadolint#configure)
+ignored:
+  # Base packages are intentionally unpinned so weekly image rebuilds pick up
+  # distro security updates. Major tool versions are pinned via build ARGs.
+  - DL3008
+  # The curl pipelines fail the build through their -f flag and follow-up steps;
+  # pipefail is not required for them.
+  - DL4006
+  # Single quotes in `echo 'export PATH=...'` are intentional (literal text).
+  - SC2016
+  # The `dev` user is created earlier in the same Dockerfile.
+  - DL3066
