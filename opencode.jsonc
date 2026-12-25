@@ -1,4 +1,5 @@
 {
+  "$schema": "https://opencode.ai/config.json",
   "plugins": [
     "opencode-models-discovery@2.6.1"
   ],
@@ -17,5 +18,6 @@
       }
     }
   },
-  "websearch": false
+  "websearch": false,
+  "instructions": ["/etc/opencode/AGENTS.md"]
 }

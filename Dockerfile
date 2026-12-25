@@ -315,6 +315,7 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
   UV_NATIVE_TLS=1
 
 COPY opencode.jsonc /etc/opencode/opencode.jsonc
+COPY AGENTS.md /etc/opencode/AGENTS.md
 
 EXPOSE 65432
 
